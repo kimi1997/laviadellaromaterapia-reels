@@ -1,0 +1,12 @@
+{"tipo": "post", "pilastro": "sensi", "stile": "atmosfera", "parola": "COLORI",
+ "titolo": "Vedere un profumo: 5 cose su occhi e naso",
+ "sub": "Quando gli occhi annusano con te",
+ "slides": [
+   {"title": "Gli occhi arrivano prima", "body": "In un esperimento francese del 2001 un vino bianco colorato di rosso è stato descritto da esperti degustatori con le parole tipiche dei vini rossi. Il colore aveva già deciso cosa sentire."},
+   {"title": "Il giallo sa di limone", "body": "Quando colore e odore vanno d'accordo, il profumo ci sembra più facile da riconoscere e a volte più intenso. Il cervello mette insieme quello che vede e quello che annusa."},
+   {"title": "Sulla punta del naso", "body": "Ti capita di riconoscere un odore senza trovarne il nome? Succede a tutti: i profumi si legano più ai ricordi e alle emozioni che alle parole."},
+   {"title": "Luce calda, profumi caldi", "body": "Una luce calda, sotto i 3000 kelvin, rende una stanza più avvolgente. Accanto a lei i profumi di legni, resine e agrumi dolci sembrano più al loro posto."},
+   {"title": "Un gioco per stasera", "body": "Annusa un olio a occhi chiusi, senza guardare l'etichetta, e prova a dire che colore ha. Poi fallo provare a chi vive con te: le risposte non saranno mai uguali."}
+ ],
+ "domanda": "Il tuo profumo preferito, di che colore lo vedi?",
+ "foto": {"cover": "casa", "end": "candele"}}
