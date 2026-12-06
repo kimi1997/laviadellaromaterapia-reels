@@ -1,7 +1,8 @@
 name: TikTok pillola della sera
 on:
-  schedule:
-    - cron: "20 18 * * *"   # 19:20 ora di Roma in inverno (UTC+1); in estate diventa 20:20
+  # programmazione automatica sospesa il 06/12/2026: per riattivarla aggiungi
+  # schedule:
+  #   - cron: "20 18 * * *"
   workflow_dispatch:
     inputs:
       quale: {description: "sera o mezzogiorno", default: "sera"}
