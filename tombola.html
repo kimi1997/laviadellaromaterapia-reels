@@ -76,6 +76,7 @@ header h1 span{color:var(--lemon)}
 .tg button:nth-child(10n+6){margin-left:8px}
 .tg button:nth-child(n+31):nth-child(-n+40),.tg button:nth-child(n+61):nth-child(-n+70){margin-top:8px}
 .board .note{color:var(--mute);margin:10px 0 0}
+@media(max-width:899px){.left{display:contents}.ballbox{order:1}.board{order:2}.panel{order:3;margin-top:0}}
 
 #player{padding:20px 0 32px}
 .join{background:var(--card);color:var(--ink);border-radius:20px;padding:22px;max-width:560px;margin:0 auto}
@@ -118,7 +119,7 @@ footer{padding:24px 0 40px}
 <header><div class="wrap"><h1>Tombola <span>napoletana</span></h1><div id="status">Avvio…</div></div></header>
 
 <main id="master" hidden><div class="wrap mgrid">
- <div>
+ <div class="left">
   <div class="ballbox">
    <div class="ball" id="ball"><span id="bignum">–</span></div>
    <div id="smorfia">Pronti?</div>
