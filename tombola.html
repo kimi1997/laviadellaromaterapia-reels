@@ -195,7 +195,7 @@ const store = { get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){r
 const params = new URLSearchParams(location.search);
 const HOST = (params.get("g")||"").replace(/[^a-z0-9-]/g,"");
 const IS_MASTER = !HOST;
-const BROKERS = ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
+const BROKERS = ["wss://mqtt.eclipseprojects.io:443/mqtt","wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
 function openBroker(onConnect,onMessage){
   let i=0, client=null, done=false;
   function attempt(){
