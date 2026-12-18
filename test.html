@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><body><pre id="o">test…</pre><script>
+const o=document.getElementById('o');const log=t=>o.textContent+="\n"+t;
+(async()=>{
+ const t="tnp-diag"+Math.random().toString(36).slice(2,8);
+ try{const r=await fetch("https://ntfy.sh/"+t,{method:"POST",body:"post1"});log("ntfy POST "+r.status+" "+(await r.text()).slice(0,80))}catch(e){log("ntfy POST ERR "+e)}
+ try{const r=await fetch("https://ntfy.sh/"+t+"/publish?message=get1");log("ntfy GET "+r.status)}catch(e){log("ntfy GET ERR "+e)}
+ try{const r=await fetch("https://ntfy.sh/"+t+"/json?poll=1&since=all");log("ntfy poll "+r.status+" "+(await r.text()).slice(0,200))}catch(e){log("ntfy poll ERR "+e)}
+ try{const r=await fetch("https://jsonblob.com/api/jsonBlob",{method:"POST",headers:{"Content-Type":"application/json"},body:'{"a":1}'});log("jsonblob "+r.status+" "+r.headers.get("location"))}catch(e){log("jsonblob ERR "+e)}
+ log("done");
+})();
+</script></body></html>
