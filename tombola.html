@@ -182,6 +182,7 @@ footer{padding:24px 0 40px}
 <footer><div class="wrap note" id="foot"></div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 {
 const SM = ["","L'Italia","'A piccerella","'A jatta","'O puorco","'A mano","Chella che guarda 'nterra","'O vasetto","'A Maronna","'A figliata","'E fasule","'E suricille","'O surdato","Sant'Antonio","'O mbriaco","'O guaglione","'O culo","'A disgrazzia","'O sango","'A resata","'A festa","'A femmena annura","'O pazzo","'O scemo","'E gguardie","Natale","Nanninella","'O cantero","'E zzizze","'O pate d''e criature","'E palle d''o tenente","'O padrone 'e casa","'O capitone","Ll'anne 'e Cristo","'A capa","L'aucelluzzo","'E castagnelle","'O monaco","'E mazzate","'A funa 'nganna","'A noia","'O curtiello","'O ccafè","'A femmena pereta fore 'o balcone","'E ccancelle","'O vino bbuono","'E denare","'O muorto","'O muorto che parla","'O piezzo 'e carne","'O ppane","'O ciardino","'A mamma","'O viecchio","'O cappiello","'A museca","'A caruta","'O scartellato","'O paccotto","'E pile","Se lamenta","'O cacciatore","'O muorto acciso","'A sposa","'A sciammeria","'O chianto","'E ddoje zetelle","'O totaro int''a chitarra","'A zuppa cotta","Sott'e 'ncoppa","'O palazzo","L'ommo 'e merda","'A maraviglia","'O spitale","'A grotta","Pullecenella","'A funtana","'E diavule","'A bella figliola","'O mariuolo","'A vocca","'E sciure","'A tavula 'mbandita","'O maletiempo","'A chiesa","Ll'aneme 'o priatorio","'A puteca","'E perucchie","'E casecavalle","'A vecchia","'A paura"];
@@ -194,7 +195,21 @@ const store = { get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){r
 const params = new URLSearchParams(location.search);
 const HOST = (params.get("g")||"").replace(/[^a-z0-9-]/g,"");
 const IS_MASTER = !HOST;
-const RELAY = "https://ntfy.sh/";
+const BROKERS = ["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
+function openBroker(onConnect,onMessage){
+  let i=0, client=null, done=false;
+  function attempt(){
+    if(typeof mqtt==="undefined"){status("Senza internet: gioco a mano");return}
+    const c=mqtt.connect(BROKERS[i],{clientId:"tnp_"+Math.random().toString(36).slice(2,12),clean:true,connectTimeout:8000,reconnectPeriod:3000,keepalive:30});
+    const t=setTimeout(()=>{if(!done){try{c.end(true)}catch(e){}i=(i+1)%BROKERS.length;attempt()}},10000);
+    c.on("connect",()=>{done=true;clearTimeout(t);client=c;onConnect(c)});
+    c.on("message",(topic,buf)=>{let d;try{d=JSON.parse(buf.toString())}catch(e){return}onMessage(topic,d)});
+    c.on("offline",()=>status("Connessione persa, riprovo…"));
+    c.on("error",()=>{});
+  }
+  attempt();
+  return ()=>client;
+}
 
 let G = {id:"", drawn:[], won:[]};
 let live = false;
@@ -261,16 +276,10 @@ if(IS_MASTER){
   drawQR();
 
   function persist(){store.set("tombola-master",{room:roomId,game:G})}
-  let pubT=null, pubBusy=false, pubAgain=false;
-  function broadcast(){clearTimeout(pubT);pubT=setTimeout(publish,350)}
-  async function publish(){
-    if(pubBusy){pubAgain=true;return}
-    pubBusy=true;
-    try{const r=await fetch(RELAY+roomId,{method:"POST",body:JSON.stringify({t:"state",...G})});status(r.ok?"Numeri inviati ai giocatori":"Invio lento, riprovo…");if(!r.ok)pubAgain=true}
-    catch(e){status("Senza internet: riprovo…");pubAgain=true}
-    pubBusy=false;if(pubAgain){pubAgain=false;setTimeout(publish,r2())}
-  }
-  const r2=()=>3000;
+  const base="tombolanp/"+roomId;
+  let getClient=()=>null;
+  function broadcast(){publish()}
+  function publish(){const c=getClient();if(!c||!c.connected)return;c.publish(base+"/s",JSON.stringify({t:"state",...G}),{qos:1,retain:true},err=>status(err?"Invio non riuscito, riprovo…":"Numeri inviati ai giocatori"))}
   function render(spin){
     const set=new Set(G.drawn), last=G.drawn[G.drawn.length-1];
     tg.querySelectorAll("button").forEach(b=>{const n=+b.dataset.n;b.className=n===last?"last":set.has(n)?"d":""});
@@ -332,24 +341,18 @@ if(IS_MASTER){
   $("foot").textContent="Tieni aperta questa pagina per tutta la partita: è il tuo telefono a mandare i numeri agli altri.";
   render(false);
 
-  /* rete: messaggi via ntfy.sh, nessun account */
-  function listen(){
-    try{
-      const es=new EventSource(RELAY+roomId+"-p/sse?since=12h");
-      es.onopen=()=>status("Stanza aperta: fate entrare i giocatori");
-      es.onerror=()=>status("Connessione persa, riprovo…");
-      es.onmessage=ev=>{
-        let d;try{d=JSON.parse(JSON.parse(ev.data).message)}catch(e){return}
-        if(!d||d.t!=="hi"||typeof d.id!=="string")return;
-        const id=d.id.slice(0,16);
-        const codes=Array.isArray(d.codes)?d.codes.map(cleanCode).filter(c=>c.length===5).slice(0,6):[];
-        if(!codes.length){players.delete(id)}else players.set(id,{name:String(d.name||"").slice(0,24),codes});
-        renderPlayers();
-      };
-    }catch(e){status("Il browser non supporta la stanza")}
-  }
-  listen();
-  publish();
+  /* rete: server MQTT pubblico, nessun account */
+  getClient=openBroker(c=>{
+    status("Stanza aperta: fate entrare i giocatori");
+    c.subscribe(base+"/p/+",{qos:1});
+    publish();
+  },(topic,d)=>{
+    if(!d||d.t!=="hi"||typeof d.id!=="string")return;
+    const id=d.id.slice(0,16);
+    const codes=Array.isArray(d.codes)?d.codes.map(cleanCode).filter(c=>c.length===5).slice(0,6):[];
+    if(!codes.length)players.delete(id);else players.set(id,{name:String(d.name||"").slice(0,24),codes});
+    renderPlayers();
+  });
 }
 
 /* =================== GIOCATORE =================== */
@@ -361,7 +364,9 @@ else{
   if(!P.id){P.id=newCode(12).toLowerCase();store.set(KEY,P)}
   const clampN=n=>Math.max(1,Math.min(6,n|0||1));
   function save(){store.set(KEY,P)}
-  async function hello(){for(let i=0;i<5;i++){try{const r=await fetch(RELAY+HOST+"-p",{method:"POST",body:JSON.stringify({t:"hi",id:P.id,name:P.name,codes:P.codes})});if(r.ok)return}catch(e){}await new Promise(r=>setTimeout(r,3000))}}
+  const base="tombolanp/"+HOST;
+  let getClient=()=>null;
+  function hello(){const c=getClient();if(c&&c.connected)c.publish(base+"/p/"+P.id,JSON.stringify({t:"hi",id:P.id,name:P.name,codes:P.codes}),{qos:1,retain:true})}
   function renderJoin(){$("ncards").textContent=P.n;$("minis").innerHTML=Array.from({length:6},(_,i)=>`<i class="${i<P.n?"on":""}"></i>`).join("");$("pname").value=P.name||""}
   $("minus").onclick=()=>{P.n=clampN(P.n-1);renderJoin()};
   $("plus").onclick=()=>{P.n=clampN(P.n+1);renderJoin()};
@@ -392,28 +397,20 @@ else{
   render();
   $("foot").textContent="Tieni lo schermo acceso: se si spegne, riapri la pagina e ritrovi le tue cartelle.";
 
-  let es=null;
-  function connect(){
-    status("Mi collego al tombolone…");
-    try{es&&es.close()}catch(e){}
-    try{
-      es=new EventSource(RELAY+HOST+"/sse?since=latest");
-      es.onopen=()=>{status("Collegato al tombolone");if(P.codes.length)hello()};
-      es.onerror=()=>{status("Connessione persa, riprovo…")};
-      es.onmessage=ev=>{
-        let d;try{d=JSON.parse(JSON.parse(ev.data).message)}catch(e){return}
-        if(!d||d.t!=="state")return;
-        const was=G.id;G=sanitizeState(d);
-        if(was&&G.id!==was)prevLvl={};
-        const first=!live;live=true;
-        const last=G.drawn[G.drawn.length-1]||0;
-        if(!first&&last&&last!==lastSeen){try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}
-        lastSeen=last;status("Collegato al tombolone");render();
-      };
-    }catch(e){status("Senza internet: gioca a mano")}
-  }
-  connect();
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(!es||es.readyState===2))connect()});
+  status("Mi collego al tombolone…");
+  getClient=openBroker(c=>{
+    status("Collegato: aspetto il tombolone…");
+    c.subscribe(base+"/s",{qos:1});
+    if(P.codes.length)hello();
+  },(topic,d)=>{
+    if(!d||d.t!=="state")return;
+    const was=G.id;G=sanitizeState(d);
+    if(was&&G.id!==was)prevLvl={};
+    const first=!live;live=true;
+    const last=G.drawn[G.drawn.length-1]||0;
+    if(!first&&last&&last!==lastSeen){try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}
+    lastSeen=last;status("Collegato al tombolone");render();
+  });
 }
 }
 </script>
