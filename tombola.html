@@ -195,6 +195,10 @@ const params = new URLSearchParams(location.search);
 const HOST = (params.get("g")||"").replace(/[^a-z0-9-]/g,"");
 const IS_MASTER = !HOST;
 const RELAY = "https://ntfy.sh/";
+function send(topic,obj){
+  const url=RELAY+topic+"/publish?message="+encodeURIComponent(JSON.stringify(obj))+"&_="+Date.now();
+  try{const i=new Image();i.referrerPolicy="no-referrer";i.src=url}catch(e){}
+}
 
 let G = {id:"", drawn:[], won:[]};
 let live = false;
@@ -266,7 +270,7 @@ if(IS_MASTER){
   async function publish(){
     if(pubBusy){pubAgain=true;return}
     pubBusy=true;
-    try{const r=await fetch(RELAY+roomId+"/publish?message="+encodeURIComponent(JSON.stringify({t:"state",...G})),{mode:"no-cors",cache:"no-store"});status("Numeri inviati ai giocatori")}
+    try{send(roomId,{t:"state",...G});status("Numeri inviati ai giocatori")}
     catch(e){status("Senza internet: riprovo…");pubAgain=true}
     pubBusy=false;if(pubAgain){pubAgain=false;setTimeout(publish,r2())}
   }
@@ -361,7 +365,7 @@ else{
   if(!P.id){P.id=newCode(12).toLowerCase();store.set(KEY,P)}
   const clampN=n=>Math.max(1,Math.min(6,n|0||1));
   function save(){store.set(KEY,P)}
-  async function hello(){for(let i=0;i<5;i++){try{const r=await fetch(RELAY+HOST+"-p/publish?message="+encodeURIComponent(JSON.stringify({t:"hi",id:P.id,name:P.name,codes:P.codes})),{mode:"no-cors",cache:"no-store"});return}catch(e){}await new Promise(r=>setTimeout(r,3000))}}
+  async function hello(){for(let i=0;i<5;i++){try{send(HOST+"-p",{t:"hi",id:P.id,name:P.name,codes:P.codes});return}catch(e){}await new Promise(r=>setTimeout(r,3000))}}
   function renderJoin(){$("ncards").textContent=P.n;$("minis").innerHTML=Array.from({length:6},(_,i)=>`<i class="${i<P.n?"on":""}"></i>`).join("");$("pname").value=P.name||""}
   $("minus").onclick=()=>{P.n=clampN(P.n-1);renderJoin()};
   $("plus").onclick=()=>{P.n=clampN(P.n+1);renderJoin()};
