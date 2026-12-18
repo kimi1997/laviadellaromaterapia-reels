@@ -69,11 +69,11 @@ header h1 span{color:var(--lemon)}
 
 .board{background:var(--card);border-radius:20px;padding:14px;color:var(--ink)}
 .board h2{font-size:24px;color:var(--red);margin:0 0 10px}
-.tg{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.tg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 4px repeat(5,minmax(0,1fr));gap:4px}
 .tg button{min-height:0;aspect-ratio:1;padding:0;border-radius:8px;background:var(--soft);color:var(--ink);font-family:"Lilita One";font-weight:400;font-size:clamp(13px,2.6vw,24px)}
 .tg button.d{background:var(--red);color:#fff}
 .tg button.last{background:var(--lemon);color:#5a0710}
-.tg button:nth-child(10n+6){margin-left:8px}
+.tg button:nth-child(10n+6){grid-column-start:7}
 .tg button:nth-child(n+31):nth-child(-n+40),.tg button:nth-child(n+61):nth-child(-n+70){margin-top:8px}
 .board .note{color:var(--mute);margin:10px 0 0}
 @media(max-width:899px){.left{display:contents}.ballbox{order:1}.board{order:2}.panel{order:3;margin-top:0}}
