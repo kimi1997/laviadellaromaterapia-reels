@@ -402,7 +402,7 @@ else{
     try{es&&es.close()}catch(e){}
     try{
       es=new EventSource(RELAY+HOST+"/sse?since=latest");
-      es.onopen=()=>{status("Collegato al tombolone");if(P.codes.length)hello()};
+      es.onopen=()=>{if(!live)status("In attesa del tombolone…");if(P.codes.length)hello()};
       es.onerror=()=>{status("Connessione persa, riprovo…")};
       es.onmessage=ev=>{
         let d;try{d=JSON.parse(JSON.parse(ev.data).message)}catch(e){return}
